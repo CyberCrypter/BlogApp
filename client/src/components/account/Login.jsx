@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useContext } from "react";
 
 import {Box, TextField, Button, styled,Typography } from "@mui/material";
 import {API} from '../../service/api';
+import {useNavigate} from 'react-router-dom';
+
+import { DataContext } from "../../context/DataProvider";
 
 const Component = styled(Box)`
 width: 400px;
@@ -51,6 +54,11 @@ const Text = styled(Typography)`
 color: #878787;
 font-size: 16px`
 
+const loginInitialValues = {
+    email: '',
+    password: ''
+}
+
 const signupInitialValues = {
     name: '',
     email: '',
@@ -65,7 +73,10 @@ const Login = () => {
 
     const [account, toggleAccount] = useState('login');
     const [signup, setSignup] = useState(signupInitialValues)
+    const [login, setLogin] = useState(loginInitialValues)
     const [error, setError] = useState('');
+    const {setAccount} = useContext(DataContext)
+    const navigate = useNavigate();
     const toggleSignup = ()=> {
         account === 'signup' ? toggleAccount('login') : toggleAccount('signup');
     }
@@ -76,16 +87,41 @@ const Login = () => {
     }
 
     const signupUser = async () => {
-       let response = await API.userSignup(signup);
-       if(response.isSuccess){
-        setError('');
-            setSignup(signupInitialValues);
-            toggleAccount('login')
-       } else {
-            setError('Something went wrong! please try again later')
-
-       }
+        try {
+            const response = await API.userSignup(signup);
+            if (response?.isSuccess) {
+                setError('');
+                setSignup(signupInitialValues);
+                toggleAccount('login');
+            } else {
+                const msg = response?.msg?.message || response?.msg || 'Signup failed. Please try again.';
+                setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+            }
+        } catch (err) {
+            console.error('signupUser error', err);
+            setError('Signup failed. Please try again.');
+        }
     }
+
+    const onValueChange = (e) => {
+        setLogin({ ...login, [e.target.name]: e.target.value })
+    }
+
+    const loginUser = async () => {
+        let response = await API.userLogin(login);
+        if(response.isSuccess){
+            setError('');
+            sessionStorage.setItem('accessToken',`Bearer ${response.data.accessToken}`);
+            sessionStorage.setItem('refreshToken', `Bearer ${response.data.refreshToken}`);
+            setAccount({email: response.data.username, name: response.data.name})
+
+            navigate('/');
+        } else {
+            setError('Something went wrong! Please try again later')
+        }
+    }
+
+
     return (
         
         <Component>
@@ -93,19 +129,19 @@ const Login = () => {
                 <Image src={imageURL} alt="login" />
                 {account === 'login' ? 
                         <Wrapper>
-                            <TextField variant="standard" label="Enter username"/>
-                            <TextField variant="standard" label="Enter password"/>
+                            <TextField variant="standard" value={login.email} onChange={(e)=> onValueChange(e)} name="email" label="Enter Email" type="email" />
+                            <TextField variant="standard" value={login.password} onChange={(e)=> onValueChange(e)} name="password" label="Enter password" type="password" />
                             {error && <Error>{error}</Error>}
-                            <LoginButton variant="contained">Login</LoginButton>
+                            <LoginButton variant="contained" onClick={() => loginUser()}>Login</LoginButton>
                             <Text style={{textAlign: 'center'}}>OR</Text>
                             <SignupButton onClick={()=> toggleSignup()}>Create an account</SignupButton>
                         </Wrapper>
                     
                     :
                 <Wrapper>
-                    <TextField variant="standard" onChange={(e)=> onInputChange(e)} name="name" label="Enter Name"/>
-                    <TextField variant="standard" onChange={(e)=> onInputChange(e)} name="email" label="Enter Email"/>
-                    <TextField variant="standard" onChange={(e)=> onInputChange(e)} name="password" label="Enter Password"/>
+                    <TextField variant="standard" value={signup.name} onChange={(e)=> onInputChange(e)} name="name" label="Enter Name" />
+                    <TextField variant="standard" value={signup.email} onChange={(e)=> onInputChange(e)} name="email" label="Enter Email" type="email" />
+                    <TextField variant="standard" value={signup.password} onChange={(e)=> onInputChange(e)} name="password" label="Enter Password" type="password" />
                     {error && <Error>{error}</Error>}
                     <SignupButton onClick={() => signupUser()}>Signup</SignupButton>
                     <Text style={{textAlign: 'center'}}>OR</Text>

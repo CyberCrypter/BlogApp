@@ -35,7 +35,8 @@ axiosInstance.interceptors.response.use(
 )
 
 const processResponse = (response) => {
-    if (response?.status === 200) {
+    // treat any 2xx as success (server returns 201 on signup)
+    if (response && response.status >= 200 && response.status < 300) {
         return { isSuccess: true, data: response.data };
     } else {
         return {

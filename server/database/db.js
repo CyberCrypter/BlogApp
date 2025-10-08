@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
+import dotenv from 'dotenv';
 
+dotenv.config();
 
 const Connection = async (username, password)=> {
     const URL = process.env.MONGODB_URI
