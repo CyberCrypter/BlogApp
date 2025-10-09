@@ -66,7 +66,7 @@ const signupInitialValues = {
 
 }
 
-const Login = () => {
+const Login = ({setIsAuthenticated}) => {
     
 
     const imageURL = "https://www.sesta.it/wp-content/uploads/2021/03/logo-blog-sesta-trasparente.png";
@@ -113,9 +113,13 @@ const Login = () => {
             setError('');
             sessionStorage.setItem('accessToken',`Bearer ${response.data.accessToken}`);
             sessionStorage.setItem('refreshToken', `Bearer ${response.data.refreshToken}`);
-            setAccount({email: response.data.username, name: response.data.name})
-
-            navigate('/');
+            const accountObj = { email: response.data.email, name: response.data.name };
+            setAccount(accountObj);
+            // persist account for refresh
+            sessionStorage.setItem('account', JSON.stringify(accountObj));
+            setIsAuthenticated(true);
+            // replace history entry and navigate to home
+            navigate('/', { replace: true });
         } else {
             setError('Something went wrong! Please try again later')
         }
