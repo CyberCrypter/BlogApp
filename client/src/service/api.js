@@ -1,15 +1,14 @@
 import axios from 'axios';
 
 import { API_NOTIFICATION_MESSAGES, SERVICE_URLS } from '../constants/config.js';
+import { getAccessToken } from '../utils/common-utils.js';
 
 const API_URL = 'http://localhost:8000';
 const axiosInstance = axios.create({
     baseURL: API_URL,
     timeout: 10000,
-    headers: {
-        "content-type": "application/json"
-    }
-
+    // do not force JSON content-type globally so FormData uploads can set multipart automatically
+    headers: {}
 })
 
 axiosInstance.interceptors.request.use(
@@ -83,6 +82,15 @@ for (const [key, value] of Object.entries(SERVICE_URLS)){
             method: value.method,
             url: value.url,
             data: body,
+            headers: {
+                authorization: getAccessToken(),
+                'Content-Type': body instanceof FormData
+                ? 'multipart/form-data'
+                : 'application/json'
+            },
+            // set appropriate header when sending FormData
+            // headers: body instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : { 'Content-Type': 'application/json' },
+
             responseType: value.responseType,
             onUploadProgress: function(progresEvent){
                 if(showUploadProgress && progresEvent && progresEvent.total){
